@@ -1,0 +1,4 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" authoring-id="890703421">
+    <Style src="project://database/Assets/UI%20Toolkit/Test01.uss?fileID=7433441132597879392&amp;guid=0c72e193770578d48b24561e43c6160b&amp;type=3#Test01"/>
+    <ui:VisualElement style="background-image: url(&quot;project://database/Assets/_Project/Sprites/PlaceHolder/PlaceHolder_CardBG.jpg?fileID=2800000&amp;guid=e957e549b8f319d478cd16bdfba36db9&amp;type=3#PlaceHolder_CardBG&quot;); background-color: rgba(0, 0, 0, 0);"/>
+</ui:UXML>
