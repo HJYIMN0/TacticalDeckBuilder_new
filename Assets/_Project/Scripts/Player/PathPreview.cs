@@ -16,7 +16,7 @@ public class PathPreview : MonoBehaviour
     [Header("Fallback")]
     [SerializeField] int hardCap = 20;
 
-    LineRenderer line;
+    [SerializeField] LineRenderer line;
     Tile lastHovered;
     CardData currentCard;
     Unit executor;
@@ -76,7 +76,7 @@ public class PathPreview : MonoBehaviour
 
     void Awake()
     {
-        line = GetComponent<LineRenderer>();
+        if (line == null) line = GetComponent<LineRenderer>();
         line.useWorldSpace = true;
         line.positionCount = 0;
     }

@@ -5,7 +5,6 @@ using UnityEngine;
 
 public class GridMover : MonoBehaviour
 {
-    [SerializeField] float stepDuration = 0.2f;
     [SerializeField] LayerMask tileMask;
     [SerializeField][Min(0.1f)] float maxDistanceFromStartTile = 10.5f;
     [SerializeField] bool faceMovementDirection = true;
@@ -274,22 +273,69 @@ public class GridMover : MonoBehaviour
         Unit unit = GetComponent<Unit>();
         Tile origin = CurrentTile;
 
-        origin.SetOccupant(null);
-        destination.SetOccupant(unit);
-
-        Vector3 start = transform.position;
-        Vector3 end = GetStandPosition(destination);
-        float duration = 0.2f;
-
-        for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
+        // Costruiamo un percorso per animare tile-by-tile.
+        // La carica è un "bull rush": priorità alla linea retta (come il vecchio
+        // comportamento, che lerpava direttamente ignorando ostacoli).
+        // Fallback: pathfinding standard, se il movimento non è allineato.
+        List<Tile> path = null;
         {
-            transform.position = Vector3.Lerp(start, end, t);
-            yield return null;
+            Vector2Int delta = destination.Coord - CurrentTile.Coord;
+            if (delta.x == 0 || delta.y == 0)
+            {
+                Vector2Int dir = new Vector2Int(System.Math.Sign(delta.x), System.Math.Sign(delta.y));
+                int dist = Mathf.Abs(delta.x) + Mathf.Abs(delta.y);
+                var line = TileManager.Instance.GetTilesInLine(CurrentTile, dir, dist);
+                if (line.Count == dist && line[line.Count - 1] == destination)
+                {
+                    path = new List<Tile>(dist + 1) { CurrentTile };
+                    path.AddRange(line);
+                }
+            }
         }
-        transform.position = end;
-        currentTile = destination;
-        isMoving = false;
 
+        if (path == null)
+            TileManager.Instance.TryGetPath(
+                CurrentTile, destination, 100, out path, unit,
+                canPassThroughEnemies: true);
+
+        // Fallback estremo (raro): lerp diretto come prima — meglio un teletrasporto
+        // che una carica bloccata.
+        if (path == null || path.Count < 2)
+        {
+            origin.SetOccupant(null);
+            destination.SetOccupant(unit);
+            Vector3 s = transform.position;
+            Vector3 e = GetStandPosition(destination);
+            float dur = 0.2f;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / dur)
+            {
+                transform.position = Vector3.Lerp(s, e, t);
+                yield return null;
+            }
+            transform.position = e;
+            currentTile = destination;
+            isMoving = false;
+            if (AreaManager.HasInstance)
+            {
+                AreaManager.Instance.RecountAreasTouching(origin);
+                AreaManager.Instance.RecountAreasTouching(currentTile);
+            }
+            yield break;
+        }
+
+        // Movimento tile-by-tile con la stessa animazione usata dal movimento normale.
+        // Nessuno stepDelay qui: la carica deve essere un'azione rapida e continua.
+        for (int i = 1; i < path.Count; i++)
+        {
+            Tile next = path[i];
+            if (next == null) continue;
+            currentTile.SetOccupant(null);
+            next.SetOccupant(unit);
+            yield return StepTo(next, unit);
+            currentTile = next;
+        }
+
+        isMoving = false;
         if (AreaManager.HasInstance)
         {
             AreaManager.Instance.RecountAreasTouching(origin);

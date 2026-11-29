@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f082b0662b19bd949b549b8ca52f9526, type: 3}
+  m_Name: Enemy_Ranged
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
+  faction: 1
+  initiative: 0
+  maxHp: 10
+  maxShield: 0
+  isShieldRenewable: 0
+  abilities: []
+  moveSpeed: 4
+  stepDelay: 0.08
+  hopHeight: 0.15
+  moveRange: 2
+  basicAttacks:
+  - {fileID: 11400000, guid: 53578fc906ade7b4994964023ffde656, type: 2}
+  specialAttacks:
+  - {fileID: 11400000, guid: 35b1210eb9527bb4e8efafd9d221e201, type: 2}

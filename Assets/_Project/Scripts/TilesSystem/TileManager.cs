@@ -212,7 +212,7 @@ public class TileManager : GenericSingleton<TileManager>
 
         return result;
     }
-    
+
     //si può passare da 'from' a 'to' (adiacenti)? Confronta i bordi che si toccano
     public bool CanStep(Tile from, Tile to)
     {
@@ -287,5 +287,49 @@ public class TileManager : GenericSingleton<TileManager>
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Tile in linea retta a partire da origin (esclusa), nella direzione data, fino a maxDistance.
+    /// Usato da LineStrikeAttack.
+    /// </summary>
+    public List<Tile> GetTilesInLine(Tile origin, Vector2Int direction, int maxDistance)
+    {
+        var result = new List<Tile>();
+        if (origin == null || direction == Vector2Int.zero) return result;
+
+        Vector2Int c = origin.Coord + direction;
+        for (int i = 0; i < maxDistance; i++)
+        {
+            if (!TryGetTile(c, out Tile t) || t == null) break;
+            result.Add(t);
+            c += direction;
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// True se from e to sono allineati (stessa row o column) e tutte le tile intermedie
+    /// sono walkable (terreno calpestabile + nessun occupante).
+    /// </summary>
+    public bool HasLineOfSight(Tile from, Tile to)
+    {
+        if (from == null || to == null) return false;
+        if (from == to) return true;
+
+        Vector2Int delta = to.Coord - from.Coord;
+        if (delta.x != 0 && delta.y != 0) return false;
+
+        Vector2Int dir = new Vector2Int(System.Math.Sign(delta.x), System.Math.Sign(delta.y));
+        int dist = Mathf.Abs(delta.x) + Mathf.Abs(delta.y);
+
+        Vector2Int c = from.Coord + dir;
+        for (int i = 1; i < dist; i++)
+        {
+            if (!TryGetTile(c, out Tile t) || t == null) return false;
+            if (!t.IsWalkable) return false;
+            c += dir;
+        }
+        return true;
     }
 }

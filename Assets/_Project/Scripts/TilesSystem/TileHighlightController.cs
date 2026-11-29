@@ -116,6 +116,9 @@ public class TileHighlightController : MonoBehaviour
 
     public void SetMovementMode() => SetMode(movementProfile, movementRange);
 
+    /// <summary>Modalità movimento con range dinamico (es. energia disponibile del player).</summary>
+    public void SetMovementMode(int customRange) => SetMode(movementProfile, customRange);
+
     public void SetAttackMode(int range) => SetMode(attackProfile, range);
 
     public void SetActiveMover(GridMover mover)

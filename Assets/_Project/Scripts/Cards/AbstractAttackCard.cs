@@ -16,7 +16,18 @@ public abstract class AbstractAttackCard : CardData
         if (target == ctx.User) return false;
         if (target.Faction == ctx.User.Faction) return false;
         if (!target.IsAlive) return false;
-        return TileManager.Instance.GetDistance(ctx.User.Tile, ctx.TargetTile) <= maxDistance;
+
+        // Distanza massima (Manhattan)
+        if (TileManager.Instance.GetDistance(ctx.User.Tile, ctx.TargetTile) > maxDistance) return false;
+
+        // NEW: ranged/melee richiedono allineamento row o column.
+        // Un melee con maxDistance = 1 è automaticamente allineato (l'adiacenza
+        // 4-direzionale ha per forza uno dei due delta = 0), quindi la stessa
+        // regola copre entrambi i casi senza eccezioni.
+        Vector2Int delta = ctx.TargetTile.Coord - ctx.User.Tile.Coord;
+        if (delta.x != 0 && delta.y != 0) return false;
+
+        return true;
     }
 
     public override bool CanAfford(CardContext ctx)

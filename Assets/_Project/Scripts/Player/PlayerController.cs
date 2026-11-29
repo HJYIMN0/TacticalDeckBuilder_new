@@ -35,6 +35,8 @@ public class PlayerController : AbstractUnitController
     List<Unit> factionUnits = new();
     bool endTurnRequested;
     bool pendingResolution;
+    bool pendingFreeMove;
+    Tile freeMoveDestination;
 
     public bool IsConfigured =>
         picker != null && handView != null &&
@@ -44,6 +46,18 @@ public class PlayerController : AbstractUnitController
     {
         Debug.LogWarning("[Player] TakeTurn(Unit) deprecato. Il turno è di fazione.");
         yield break;
+    }
+
+    void HandleBonusCards(int count, IReadOnlyList<CardData> cards)
+    {
+        if (cards == null || cards.Count == 0) return;
+
+        // Se stiamo risolvendo una carta, la risoluzione termina con un
+        // state.Reset() che ripulisce la selezione. Le carte in mano restano valide.
+        foreach (var c in cards)
+            handView.SpawnAt(c, Vector2.down * 600f);
+
+        StartCoroutine(handView.AnimateAllToHome());
     }
 
     // ===================================================================
@@ -63,6 +77,8 @@ public class PlayerController : AbstractUnitController
         state.ResetAll();
         endTurnRequested = false;
         pendingResolution = false;
+        pendingFreeMove = false;
+        freeMoveDestination = null;
 
         Debug.Log($"[Player] === Turno fazione Player | {factionUnits.Count} unità ===");
 
@@ -77,6 +93,7 @@ public class PlayerController : AbstractUnitController
 
         unitSelector.ShowAll(factionUnits, u => u != null && u.IsAlive);
         SetActiveUnit(factionUnits[0]);
+        EnterIdleMode();
 
         handView.CardClicked += HandleCardClicked;
         picker.TileClicked += HandleTileClicked;
@@ -93,6 +110,11 @@ public class PlayerController : AbstractUnitController
                 pendingResolution = false;
                 yield return ResolvePending();
             }
+            if (pendingFreeMove)
+            {
+                pendingFreeMove = false;
+                yield return ResolveFreeMove();
+            }
         }
 
         handView.CardClicked -= HandleCardClicked;
@@ -102,8 +124,20 @@ public class PlayerController : AbstractUnitController
 
         EnableCancelInput(false);
 
-        CancelSelection();
-        if (pathPreview != null) pathPreview.ClearAll();
+        // Cleanup fine turno (non chiamiamo CancelSelection/EnterIdleMode: il turno è finito)
+        pendingFreeMove = false;
+        freeMoveDestination = null;
+        if (state.Card != null) state.Card.Deselect();
+        if (pathPreview != null)
+        {
+            pathPreview.ClearCard();
+            pathPreview.ClearAll();
+        }
+        if (tileHighlight != null)
+        {
+            tileHighlight.ClearAllHighlights();
+            tileHighlight.SetSuspended(true);
+        }
         unitSelector.Clear();
 
         var snapshot = new List<CardView>(handView.Views);
@@ -161,11 +195,8 @@ public class PlayerController : AbstractUnitController
 
         unitSelector.SetActive(unit);
         if (pathPreview != null) pathPreview.SetUnit(unit);
-        if (tileHighlight != null)
-        {
-            if (unit.Mover != null) tileHighlight.SetActiveMover(unit.Mover);
-            tileHighlight.SetSuspended(true);
-        }
+        if (tileHighlight != null && unit.Mover != null)
+            tileHighlight.SetActiveMover(unit.Mover);
 
         OnUnitSelected?.Invoke(unit);
     }
@@ -239,6 +270,15 @@ public class PlayerController : AbstractUnitController
                 && factionUnits.Contains(occ) && occ.IsAlive)
             {
                 SetActiveUnit(occ);
+                EnterIdleMode();
+                return;
+            }
+
+            // Free movement: tile diversa da quella corrente dell'unità attiva
+            if (state.ActiveUnit != null && tile != state.ActiveUnit.Tile)
+            {
+                freeMoveDestination = tile;
+                pendingFreeMove = true;
             }
             return;
         }
@@ -264,7 +304,6 @@ public class PlayerController : AbstractUnitController
 
         if (autoConfirmOnSelection) pendingResolution = true;
     }
-
     // ===================================================================
     // Conferma / Annulla
     // ===================================================================
@@ -280,12 +319,13 @@ public class PlayerController : AbstractUnitController
     {
         if (state.Card != null) state.Card.Deselect();
         if (pathPreview != null) pathPreview.ClearCard();
-        if (tileHighlight != null)
-        {
-            tileHighlight.ClearAllHighlights();
-            tileHighlight.SetSuspended(true);
-        }
+
+        var keepActive = state.ActiveUnit;
         state.Reset();
+        state.ActiveUnit = keepActive;
+
+        if (tileHighlight != null) tileHighlight.ClearAllHighlights();
+        EnterIdleMode();
         OnCancel?.Invoke();
     }
 
@@ -324,7 +364,6 @@ public class PlayerController : AbstractUnitController
             yield break;
         }
 
-        // Il costo viene pagato da CardData.TrySpendCost() dentro Play(). Non spendere qui.
         if (pathPreview != null) pathPreview.ClearCard();
         if (tileHighlight != null) tileHighlight.ClearAllHighlights();
         state.Phase = PlayerTurnPhase.Resolving;
@@ -334,8 +373,72 @@ public class PlayerController : AbstractUnitController
         faction.Deck.Discard(card.Card);
         yield return handView.AnimateDiscard(card);
 
+        var keepActive = state.ActiveUnit;
         state.Reset();
-        if (tileHighlight != null) tileHighlight.SetSuspended(true);
+        state.ActiveUnit = keepActive;
+
+        if (tileHighlight != null) tileHighlight.ClearAllHighlights();
+        EnterIdleMode();
         OnConfirm?.Invoke();
+    }
+
+    void EnterIdleMode()
+    {
+        if (state.ActiveUnit == null) return;
+
+        if (tileHighlight != null)
+        {
+            tileHighlight.SetSuspended(false);
+            int range = (faction != null && faction.Energy != null) ? faction.Energy.Current : 0;
+            tileHighlight.SetMovementMode(range);
+        }
+        if (pathPreview != null) pathPreview.SetUnit(state.ActiveUnit);
+    }
+
+    IEnumerator ResolveFreeMove()
+    {
+        Tile destination = freeMoveDestination;
+        freeMoveDestination = null;
+
+        if (destination == null) yield break;
+        if (state.ActiveUnit == null) yield break;
+
+        Tile origin = state.ActiveUnit.Tile;
+        if (origin == null || origin == destination) yield break;
+        if (!destination.IsWalkable) yield break;
+
+        int energyAvail = faction.Energy.Current;
+        if (energyAvail <= 0)
+        {
+            Debug.Log("[Player] Free move: energia insufficiente");
+            yield break;
+        }
+
+        if (!TileManager.Instance.TryGetPath(origin, destination, energyAvail, out var path, state.ActiveUnit))
+        {
+            Debug.Log($"[Player] Free move: nessun percorso valido verso {destination.Coord} (max {energyAvail} tile)");
+            yield break;
+        }
+
+        int cost = path.Count - 1;
+        if (cost <= 0) yield break;
+        if (!faction.Energy.Spend(cost))
+        {
+            Debug.Log($"[Player] Free move: energia insufficiente ({energyAvail} < {cost})");
+            yield break;
+        }
+
+        state.Phase = PlayerTurnPhase.Resolving;
+        if (tileHighlight != null)
+        {
+            tileHighlight.ClearAllHighlights();
+            tileHighlight.SetSuspended(true);
+        }
+
+        Debug.Log($"[Player] Free move {state.ActiveUnit.name} → {destination.Coord} (costo {cost} energy)");
+        yield return state.ActiveUnit.Mover.TryMoveAtTiles(destination, cost);
+
+        state.Phase = PlayerTurnPhase.Idle;
+        EnterIdleMode();
     }
 }

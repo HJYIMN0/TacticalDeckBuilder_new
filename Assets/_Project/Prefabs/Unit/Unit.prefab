@@ -34,7 +34,7 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 2.5, y: 1, z: 2.5}
-  m_ConstrainProportionsScale: 0
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 3306551656986127189}
   m_Father: {fileID: 0}
@@ -129,7 +129,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 850baebfc7a21c6499edc517a7bcfffd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridMover
-  stepDuration: 0.2
   tileMask:
     serializedVersion: 2
     m_Bits: 8
@@ -150,8 +149,6 @@ MonoBehaviour:
   definition: {fileID: 0}
   faction: 0
   initiative: 10
-  startingDeck: {fileID: 11400000, guid: c4bcaa793be1abf4fa59b28d55679f74, type: 2}
-  drawPerTurn: 3
 --- !u!114 &2910959801579923332
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -224,7 +221,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 1
+    widthMultiplier: 0.25
     widthCurve:
       serializedVersion: 2
       m_Curve:

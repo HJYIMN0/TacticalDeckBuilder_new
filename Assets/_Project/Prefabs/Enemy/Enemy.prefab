@@ -58,7 +58,7 @@ LineRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 10306, guid: 0000000000000000f000000000000000, type: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -86,7 +86,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 1
+    widthMultiplier: 0.25
     widthCurve:
       serializedVersion: 2
       m_Curve:
@@ -200,7 +200,7 @@ LineRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 0}
+  - {fileID: 10306, guid: 0000000000000000f000000000000000, type: 0}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -228,7 +228,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 1
+    widthMultiplier: 0.25
     widthCurve:
       serializedVersion: 2
       m_Curve:
@@ -299,7 +299,7 @@ PrefabInstance:
     - target: {fileID: 52354804730299561, guid: a7ffafb1e3c98374fb50e1073688361b, type: 3}
       propertyPath: definition
       value: 
-      objectReference: {fileID: 11400000, guid: fa3477668b95a314d9dca89df3ebf7a9, type: 2}
+      objectReference: {fileID: 11400000, guid: 5a7f8d61d366fcd4782ee6ac5421fa4f, type: 2}
     - target: {fileID: 1039919307480156781, guid: a7ffafb1e3c98374fb50e1073688361b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -339,6 +339,10 @@ PrefabInstance:
     - target: {fileID: 1039919307480156781, guid: a7ffafb1e3c98374fb50e1073688361b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1039919307480156781, guid: a7ffafb1e3c98374fb50e1073688361b, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1610545314515354311, guid: a7ffafb1e3c98374fb50e1073688361b, type: 3}
       propertyPath: m_Name
@@ -430,11 +434,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a78e818481c17e449864c7e776f53ece, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAiController
-  maxPlaysPerTurn: 3
-  thinkDelay: 0.4
-  playDelay: 0.3
-  shouldDeclareAgain: 1
-  strategy: {fileID: 11400000, guid: 412fd656bf4c1b94d8c17121f6c58573, type: 2}
+  actionDelay: 0.2
+  verboseLog: 0
 --- !u!114 &1270429918758117354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -453,7 +454,6 @@ MonoBehaviour:
   moveColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   attackColor: {r: 1, g: 0.2, b: 0.2, a: 1}
   heightOffset: 0.3
-  hardCapPerSegment: 20
 --- !u!4 &8500309832487276144 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1039919307480156781, guid: a7ffafb1e3c98374fb50e1073688361b, type: 3}

@@ -138,41 +138,39 @@ public class AreaManager : GenericSingleton<AreaManager>
     {
         if (area.bonusCards == null || area.bonusCards.Count == 0) return;
 
-        if (area.isCardForAllFaction)
+        if (owner == Faction.Player)
         {
-            var all = FindObjectsByType<Unit>(FindObjectsInactive.Exclude);
-            int given = 0;
-            foreach (var u in all)
+            var pf = FindAnyObjectByType<PlayerFaction>();
+            if (pf == null || pf.Deck == null)
             {
-                if (u == null || !u.IsAlive) continue;
-                if (u.Faction != owner) continue;
-
-                u.AddCardsToDeck(area.bonusCards);
-                given++;
-                Debug.Log($"[AreaManager] +{area.bonusCards.Count} carte a {u.name} (tutta fazione {owner})");
-            }
-            Debug.Log($"[AreaManager] area '{area.areaName}': bonus distribuito a {given} unità");
-        }
-        else
-        {
-            if (trigger == null)
-            {
-                Debug.LogWarning($"[AreaManager] area '{area.areaName}' conquistata da {owner} senza trigger: " +
-                                 $"bonus carte non assegnato (isCardForAllFaction = false)");
-                return;
-            }
-            if (trigger.Faction != owner)
-            {
-                Debug.LogWarning($"[AreaManager] trigger '{trigger.name}' ({trigger.Faction}) ≠ owner ({owner}): " +
-                                 $"bonus non assegnato");
+                Debug.LogWarning($"[AreaManager] area '{area.areaName}': PlayerFaction mancante, bonus carte non assegnato");
                 return;
             }
 
-            trigger.AddCardsToDeck(area.bonusCards);
-            Debug.Log($"[AreaManager] +{area.bonusCards.Count} carte a {trigger.name} (conquistatore)");
+            if (!area.isCardForAllFaction)
+            {
+                if (trigger == null)
+                {
+                    Debug.LogWarning($"[AreaManager] area '{area.areaName}' conquistata da {owner} senza trigger: " +
+                                     $"bonus carte non assegnato (isCardForAllFaction = false)");
+                    return;
+                }
+                if (trigger.Faction != owner)
+                {
+                    Debug.LogWarning($"[AreaManager] trigger '{trigger.name}' ({trigger.Faction}) ≠ owner ({owner}): " +
+                                     $"bonus non assegnato");
+                    return;
+                }
+            }
+
+            pf.Deck.AddToDrawPile(area.bonusCards);
+            Debug.Log($"[AreaManager] +{area.bonusCards.Count} carte al deck Player (area '{area.areaName}')");
+            return;
         }
+
+        if (owner != Faction.Neutral)
+            Debug.Log($"[AreaManager] area '{area.areaName}': owner {owner} non usa carte, bonus ignorato");
     }
-
     // -------------------------------------------------------------------------
     // Query bonus energia (invariato)
     // -------------------------------------------------------------------------
